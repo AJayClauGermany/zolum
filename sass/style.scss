@@ -1,0 +1,89 @@
+@use "theme";
+
+:root {
+  color-scheme: light;
+  font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+body {
+  max-width: theme.$measure;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+a {
+  color: theme.$accent;
+
+  &.external::after {
+    content: " ↗";
+  }
+}
+
+.site-header,
+.pagination,
+.siblings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.site-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid theme.$border;
+}
+
+.site-header strong {
+  margin-right: auto;
+}
+
+.meta,
+.site-footer {
+  color: theme.$muted;
+  font-size: 0.875rem;
+}
+
+.zola-anchor {
+  font-size: 0.75em;
+  text-decoration: none;
+}
+
+// Lume adds an empty list to the pages without headings
+nav:has(> ol:empty) {
+  display: none;
+}
+
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 0.375rem;
+}
+
+pre:has(> code.hljs) {
+  padding: 0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid theme.$border;
+}
+
+[class^="markdown-alert-"] {
+  margin: 1rem 0;
+  padding: 0.25rem 1rem;
+  border-left: 4px solid theme.$accent;
+}
+
+.site-footer {
+  margin-top: 3rem;
+}

@@ -1,0 +1,44 @@
+# Shared by Zola and Lume: `_config.ts` reads this file.
+base_url = "https://example.com"
+title = "Zolum"
+description = "A site that builds with both Zola and Lume."
+default_language = "en"
+
+compile_sass = true
+minify_html = false
+build_search_index = true
+
+generate_feeds = true
+feed_filenames = ["atom.xml", "rss.xml"]
+feed_limit = 20
+
+author = "Zolum"
+taxonomies = [
+  { name = "tags", feed = true },
+  { name = "categories", paginate_by = 5 },
+]
+
+exclude_paginated_pages_in_sitemap = "all"
+
+[markdown]
+render_emoji = true
+github_alerts = true
+smart_punctuation = true
+definition_list = true
+lazy_async_image = true
+bottom_footnotes = true
+insert_anchor_links = "right"
+external_links_class = "external"
+
+[markdown.highlighting]
+theme = "github-dark"
+
+[link_checker]
+internal_level = "error"
+
+[languages.fr]
+title = "Zolum (fr)"
+description = "Un site qui se construit avec Zola et Lume."
+
+[extra]
+repository = "https://github.com/ajayclaugermany/zolum"

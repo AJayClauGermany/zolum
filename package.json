@@ -1,0 +1,48 @@
+{
+  "name": "zolum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zola-compatible Lume template",
+  "license": "EUPL-1.2",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "serve": "lume build --serve --port 1111",
+    "build": "lume build",
+    "check": "lume build"
+  },
+  "dependencies": {
+    "@lumeland/core": "^1.1.1",
+    "@lumeland/lume": "^4.0.3",
+    "@lumeland/plugin-base-path": "^1.0.0",
+    "@lumeland/plugin-check-urls": "^1.0.1",
+    "@lumeland/plugin-code-highlight": "^1.0.0",
+    "@lumeland/plugin-date": "^1.0.0",
+    "@lumeland/plugin-extract-date": "^1.0.0",
+    "@lumeland/plugin-feed": "^1.0.0",
+    "@lumeland/plugin-markdown-footnotes": "^1.0.1",
+    "@lumeland/plugin-minify-html": "^1.0.0",
+    "@lumeland/plugin-modify-urls": "^1.0.0",
+    "@lumeland/plugin-multilanguage": "^1.0.0",
+    "@lumeland/plugin-nunjucks": "^1.0.0",
+    "@lumeland/plugin-pagefind": "^1.0.0",
+    "@lumeland/plugin-picture": "^1.0.0",
+    "@lumeland/plugin-reading-info": "^1.0.0",
+    "@lumeland/plugin-redirects": "^1.0.0",
+    "@lumeland/plugin-resolve-urls": "^1.0.0",
+    "@lumeland/plugin-robots": "^1.0.0",
+    "@lumeland/plugin-sass": "^1.0.1",
+    "@lumeland/plugin-sitemap": "^1.0.0",
+    "@lumeland/plugin-toc": "^1.0.0",
+    "@lumeland/plugin-transform-images": "^1.1.0",
+    "@mdit/plugin-alert": "^2.2.0",
+    "@mdit/plugin-emoji": "^1.3.0",
+    "@mdit/plugin-tasklist": "^1.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,9 @@
+<ul>
+  {% for item in items %}
+    <li>
+      <a href="{{ item.permalink }}">{{ item.title }}</a>
+      {% if item.date %}<time class="meta">{{ item.date | date(format="%Y-%m-%d") }}</time>{% endif %}
+      {% if item.summary %}{{ item.summary | safe }}{% endif %}
+    </li>
+  {% endfor %}
+</ul>

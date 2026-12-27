@@ -1,0 +1,17 @@
+{% extends "base.njk" %}
+
+{% block main %}
+<h1>{{ title }}</h1>
+{% include "content.njk" %}
+{% set items = pager.results if pager else search.pages(query, sort) %}
+{% include "list.njk" %}
+{% include "pagination.njk" %}
+{% set subsections = search.pages('kind=section hidden!=true parents*="' + id + '" lang=' + lang, "weight url") %}
+{% if subsections.length %}
+<ul>
+  {% for subsection in subsections %}
+    <li><a href="{{ subsection.url }}">{{ subsection.title }}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

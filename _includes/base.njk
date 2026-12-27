@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="{{ lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ title }} | {{ config.title }}{% endblock %}</title>
+    <meta name="description" content="{{ description or config.description }}">
+    <link rel="icon" href="/favicon.svg">
+    <link rel="stylesheet" href="/style.css">
+    {% if config.markdown.highlighting %}<link rel="stylesheet" href="/highlight.css">{% endif %}
+    {% if config.generate_feeds %}<link rel="alternate" type="application/atom+xml" href="{{ "/" if lang == config.default_language else "/" + lang + "/" }}atom.xml">{% endif %}
+    {% if config.build_search_index %}
+      <link rel="stylesheet" href="/pagefind/ui.css">
+      <script type="module" src="/pagefind/ui.js"></script>
+    {% endif %}
+  </head>
+  <body>
+    <header class="site-header">
+      <strong><a href="/">{{ config.title }}</a></strong>
+      <a href="@/docs/_index.md">Docs</a>
+      <a href="@/blog/_index.md">Blog</a>
+      <a href="/tags/">Tags</a>
+      <a href="@/about.md">About</a>
+      {% if config.build_search_index %}
+        <pagefind-modal-trigger></pagefind-modal-trigger>
+        <pagefind-modal></pagefind-modal>
+      {% endif %}
+    </header>
+    <main {% if in_search_index != false and (kind == "page" or kind == "section") %}data-pagefind-body{% endif %}>
+      {% block main %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <a href="{{ config.extra.repository }}">Source</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+<ul>
+  {% for item in items %}
+    <li>
+      <a href="{{ item.url }}">{{ item.title }}</a>
+      {% if item.date %}<time class="meta">{{ item.date | date }}</time>{% endif %}
+      {% set parts = (item.children or "").split("<!-- more -->") %}
+      {% if parts.length > 1 %}{{ parts[0] | safe }}{% endif %}
+    </li>
+  {% endfor %}
+</ul>

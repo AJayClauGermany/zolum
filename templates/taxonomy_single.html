@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ term.name }} | {{ config.title }}{% endblock title %}
+
+{% block main %}
+<h1>{{ term.name }}</h1>
+{% if paginator %}
+  {% set items = paginator.pages %}
+  {% include "list.html" %}
+  {% include "pagination.html" %}
+{% else %}
+  {% set items = term.pages %}
+  {% include "list.html" %}
+{% endif %}
+{% endblock main %}

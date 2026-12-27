@@ -1,0 +1,5 @@
+node_modules/
+public/
+_cache/
+# Created by the resize_image() function of Zola
+static/processed_images/

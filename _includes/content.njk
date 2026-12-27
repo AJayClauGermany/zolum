@@ -1,0 +1,12 @@
+<div id="content">
+  {{ children | safe }}
+  {% if footnotes.length %}
+  <section class="footnotes">
+    <ol class="footnotes-list">
+      {% for note in footnotes %}
+        <li id="{{ note.id }}">{{ note.content | safe }} <a href="#{{ note.refId }}">↩</a></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+</div>

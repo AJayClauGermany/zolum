@@ -1,0 +1,12 @@
+{% extends "base.njk" %}
+
+{% block title %}{{ title | capitalize }} | {{ config.title }}{% endblock %}
+
+{% block main %}
+<h1>{{ title | capitalize }}</h1>
+<ul>
+  {% for term in terms %}
+    <li><a href="{{ term.url }}">{{ term.name }}</a> ({{ term.pages.length }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}

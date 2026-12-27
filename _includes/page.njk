@@ -1,0 +1,31 @@
+{% extends "base.njk" %}
+
+{% block main %}
+{% set prefix = "" if lang == config.default_language else "/" + lang %}
+<article>
+  <h1>{{ title }}</h1>
+  <p class="meta">
+    {% if date %}<time>{{ date | date }}</time> ·{% endif %}
+    {{ readingInfo.minutes or 1 }} min read
+    {% for tag in tags %}
+      · <a href="{{ prefix }}/tags/{{ tag | slugify }}/">#{{ tag }}</a>
+    {% endfor %}
+  </p>
+  <nav aria-label="Table of contents" toc="content"></nav>
+  {% if extra.cover %}<img src="{{ extra.cover }}" alt="" transform-images="webp 600">{% endif %}
+  {% include "content.njk" %}
+</article>
+{% if section %}
+{% set previous = search.previousPage(url, section.query, section.sort) %}
+{% set next = search.nextPage(url, section.query, section.sort) %}
+<nav class="siblings">
+  {% if previous %}<a rel="prev" href="{{ previous.url }}">← {{ previous.title }}</a>{% endif %}
+  {% if next %}<a rel="next" href="{{ next.url }}">{{ next.title }} →</a>{% endif %}
+</nav>
+{% endif %}
+{% if alternates.length > 1 %}
+<p class="meta">
+  {% for page in alternates %}<a href="{{ page.url }}" hreflang="{{ page.lang }}">{{ page.title }} ({{ page.lang }})</a> {% endfor %}
+</p>
+{% endif %}
+{% endblock %}
