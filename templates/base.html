@@ -8,6 +8,11 @@
     <link rel="icon" href="{{ get_url(path="favicon.svg") }}">
     <link rel="stylesheet" href="{{ get_url(path="style.css") }}">
     {% if config.generate_feeds %}<link rel="alternate" type="application/atom+xml" href="{{ get_url(path="atom.xml", lang=lang) }}">{% endif %}
+    {# Zola creates the search index but not the search box, so this part is only for Lume #}
+    {% if lume and config.build_search_index %}
+      <link rel="stylesheet" href="{{ get_url(path="pagefind/ui.css") }}">
+      <script type="module" src="{{ get_url(path="pagefind/ui.js") }}"></script>
+    {% endif %}
   </head>
   <body>
     <header class="site-header">
@@ -16,8 +21,12 @@
       <a href="{{ get_url(path="@/blog/_index.md", lang=config.default_language) }}">Blog</a>
       <a href="{{ get_url(path="tags", trailing_slash=true) }}">Tags</a>
       <a href="{{ get_url(path="@/about.md", lang=config.default_language) }}">About</a>
+      {% if lume and config.build_search_index %}
+        <pagefind-modal-trigger></pagefind-modal-trigger>
+        <pagefind-modal></pagefind-modal>
+      {% endif %}
     </header>
-    <main>
+    <main data-pagefind-body>
       {% block main %}{% endblock main %}
     </main>
     <footer class="site-footer">

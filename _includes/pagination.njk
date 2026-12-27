@@ -1,8 +1,0 @@
-{## Nunjucks can't include files inside an {% if %}, so the condition is here ##}
-{% if pager %}
-<nav class="pagination">
-  {% if pager.pagination.previous %}<a href="{{ pager.pagination.previous }}">Previous</a>{% endif %}
-  <span>Page {{ pager.pagination.page }} of {{ pager.pagination.totalPages }}</span>
-  {% if pager.pagination.next %}<a href="{{ pager.pagination.next }}">Next</a>{% endif %}
-</nav>
-{% endif %}

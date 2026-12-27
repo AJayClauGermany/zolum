@@ -4,7 +4,13 @@ import type { Options } from "@lumeland/plugin-feed";
 import type { Page } from "@lumeland/core/file.ts";
 import type Site from "@lumeland/core/site.ts";
 
-export function feeds(site: Site, author?: string, limit = Infinity): Options[] {
+/** `content` returns the HTML of a page */
+export function feeds(
+  site: Site,
+  content: (data: Lume.Data) => string,
+  author?: string,
+  limit = Infinity,
+): Options[] {
   const all: Options[] = [];
 
   for (const locale of locales) {
@@ -30,8 +36,7 @@ export function feeds(site: Site, author?: string, limit = Infinity): Options[] 
           },
           items: {
             updated: "=lastmod",
-            // Use the final HTML, with the links already resolved
-            content: "$#content",
+            content,
             authorName: author,
           },
         });
