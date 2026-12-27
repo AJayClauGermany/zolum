@@ -1,7 +1,7 @@
 // Creates `/tags/`, `/tags/foo/`, `/tags/foo/page/2/`, etc. for the taxonomies of zola.toml.
 import { posix } from "node:path";
-import { termId } from "./_config/front-matter.ts";
-import { config, langPrefix, locales, localizedConfig } from "./_config/zola.ts";
+import { findTemplate, layout, termId } from "./_config/front-matter.ts";
+import { config, langPrefix, locales } from "./_config/zola.ts";
 
 export default function* ({ search, paginate }: Lume.Data) {
   for (const { lang, taxonomies = [] } of locales) {
@@ -31,13 +31,13 @@ export default function* ({ search, paginate }: Lume.Data) {
         ),
       }));
 
-      const shared = { lang, taxonomy: name, config: localizedConfig(lang) };
+      const shared = { lang, taxonomy: name };
 
       yield {
         ...shared,
         url: `${root}${termId(name, "")}`,
         kind: "taxonomy",
-        layout: "taxonomy_list.njk",
+        layout: layout("/", findTemplate(`${name}/list.html`, "taxonomy_list.html")),
         title: name,
         terms,
       };
@@ -55,13 +55,15 @@ export default function* ({ search, paginate }: Lume.Data) {
 
           yield {
             ...shared,
-            id: first ? id : undefined,
+            id,
             url: pager?.url ?? url,
             kind: first ? "term" : "pager",
-            layout: "taxonomy_single.njk",
+            layout: layout("/", findTemplate(`${name}/single.html`, "taxonomy_single.html")),
             title,
+            name: title,
             pages,
             pager,
+            pagerBase: pager && { url: `${url}${paginate_path}/`, size: paginate_by },
             oldUrl: pager && first ? [`${url}${paginate_path}/1/`] : undefined,
           };
         }

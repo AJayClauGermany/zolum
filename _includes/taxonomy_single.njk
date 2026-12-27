@@ -1,8 +1,0 @@
-{% extends "base.njk" %}
-
-{% block main %}
-<h1>{{ title }}</h1>
-{% set items = pager.results if pager else pages %}
-{% include "list.njk" %}
-{% include "pagination.njk" %}
-{% endblock %}

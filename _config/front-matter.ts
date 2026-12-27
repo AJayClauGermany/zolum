@@ -1,7 +1,8 @@
 // Translates Zola's front matter to the names that Lume and its plugins expect.
+import { existsSync } from "node:fs";
 import { matchesGlob, posix } from "node:path";
 import createSlugifier from "@lumeland/core/slugifier.ts";
-import { config } from "./zola.ts";
+import { config, defaultLanguage, langPrefix, locales } from "./zola.ts";
 import type { Page, StaticFile } from "@lumeland/core/file.ts";
 
 /** Files without a date get this one, because Lume would use the file's birth time */
@@ -39,18 +40,31 @@ const required: Record<string, string> = {
   weight: "weight!=undefined",
 };
 
+/** Zola has a home section in every language, even if there isn't a content/_index.md file */
+export const homepages: Record<string, any>[] = locales.map(({ lang }) => ({
+  url: `${langPrefix(lang)}/`,
+  kind: "section",
+  id: "/content",
+  file: lang === defaultLanguage ? "_index.md" : `_index.${lang}.md`,
+  lang,
+  parents: ["/content"],
+  layout: layout("/", "index.html"),
+  query: `kind=page parents*="/content" lang=${lang} hidden!=true`,
+  sort: sorting.none,
+}));
+
 /** Calculate the URL using the `path`, `slug` and `render` values */
 export function pageUrl(page: Page): string | false {
   const { path, slug, render, url } = page.data;
 
+  if (posix.basename(page.src.path).startsWith("_index")) {
+    return path ? posix.join("/", path, "/") : url;
+  }
   if (render === false) {
     return false;
   }
   if (path) {
     return posix.join("/", path, "/");
-  }
-  if (posix.basename(page.src.path).startsWith("_index")) {
-    return url;
   }
 
   // Like Zola, slugify only the last part and keep the folder names as they are
@@ -62,16 +76,17 @@ export function pageUrl(page: Page): string | false {
 export function mapFrontMatter(pages: Page[]): void {
   const sections = new Map<string, Page["data"]>();
   const key = (dir: string, lang: string) => `${lang}:${dir}`;
+  homepages.forEach((home) => sections.set(key(home.id, home.lang), home as Page["data"]));
 
   // First pass: values that only depend on the file
   for (const { src, data } of pages) {
     const name = posix.basename(src.path);
     const dir = posix.dirname(src.path);
 
+    data.file = src.path.slice("/content/".length) + src.ext;
     data.kind = /^_index(\.|$)/.test(name) ? "section" : "page";
     data.date = data.date.getTime() === NO_DATE.getTime() ? undefined! : data.date;
     data.lastmod = data.updated ?? data.date;
-    data.tags = data.taxonomies?.tags ?? [];
     data.termIds = Object.entries<string[]>(data.taxonomies ?? {}).flatMap(([name, terms]) =>
       terms.map((term) => termId(name, term))
     );
@@ -87,14 +102,8 @@ export function mapFrontMatter(pages: Page[]): void {
       data.id = src.path.replace(`.${data.lang}`, "").replace(/\/index$/, "");
     }
 
-    const file = src.path.slice("/content/".length) + src.ext;
-    if (config.skip_content_templating?.some((glob: string) => matchesGlob(file, glob))) {
+    if (config.skip_content_templating?.some((glob: string) => matchesGlob(data.file, glob))) {
       data.templateEngine = "md";
-    } else {
-      // Nunjucks supports {% raw %} but not {% raw -%}
-      data.content = (data.content as string)
-        .replace(/\{%-?\s*raw\s*(-?)%\}(\s*)/g, (_, trim, space) => `{% raw %}${trim ? "" : space}`)
-        .replace(/(\s*)\{%(-?)\s*endraw\s*-?%\}/g, (_, space, trim) => `${trim ? "" : space}{% endraw %}`);
     }
   }
 
@@ -117,9 +126,22 @@ export function mapFrontMatter(pages: Page[]): void {
   }
 
   // Third pass: values inherited from any ancestor
-  for (const { data } of pages) {
+  for (const { src, data } of pages) {
     data.hidden ??= inherited(data, "hidden");
-    data.layout = layout(data);
+    data.template = template(data);
+    data.layout = layout(posix.dirname(src.path), data.template);
+
+    // Sections without a page are removed later, because their pages need the data
+    if (data.render === false) {
+      data.layout = undefined;
+    }
+
+    if (data.redirect_to) {
+      data.layout = undefined;
+      data.templateEngine = [];
+      data.unlisted = true;
+      data.content = redirect(data.redirect_to);
+    }
 
     if (data.kind === "section") {
       const sort = data.sort_by ?? "none";
@@ -146,13 +168,29 @@ export function moveAssets(pages: Page[], files: StaticFile[]): void {
   }
 }
 
-function layout(data: Page["data"]): string {
-  const isPage = data.kind === "page";
-  const template = data.template ??
-    (isPage ? inherited(data, "page_template") : undefined) ??
-    (isPage ? "page.html" : data.folder ? "section.html" : "index.html");
+function redirect(to: string): string {
+  const url = /^\w+:/.test(to)
+    ? to
+    : posix.join(new URL(config.base_url).pathname, to, /\.\w+$/.test(to) ? "" : "/");
+  return `<!doctype html><title>Redirect</title><meta http-equiv="refresh" content="0; url=${url}"><a href="${url}">Click here to be redirected.</a>`;
+}
 
-  return template.replace(/\.html$/, ".njk");
+/** The path of a template, relative to the file that uses it. Lume needs it outside _includes */
+export function layout(from: string, template: string): string {
+  const path = posix.relative(from, `/templates/${template}`);
+  return path.startsWith(".") ? path : `./${path}`;
+}
+
+/** The first template that exists. The last one is the default */
+export function findTemplate(...templates: string[]): string {
+  return templates.find((template) => existsSync(`templates/${template}`)) ?? templates.at(-1)!;
+}
+
+function template(data: Page["data"]): string {
+  const isPage = data.kind === "page";
+  return data.template ??
+    (isPage ? inherited(data, "page_template") : undefined) ??
+    (isPage ? "page.html" : data.id === "/content" ? "index.html" : "section.html");
 }
 
 function inherited(data: Page["data"], name: string) {

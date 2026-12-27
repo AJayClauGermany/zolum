@@ -10,5 +10,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "_config/*.d.ts"]
 }

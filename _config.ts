@@ -6,31 +6,31 @@ import lume from "@lumeland/lume";
 import basePath from "@lumeland/plugin-base-path";
 import checkUrls from "@lumeland/plugin-check-urls";
 import codeHighlight from "@lumeland/plugin-code-highlight";
-import date from "@lumeland/plugin-date";
 import extractDate from "@lumeland/plugin-extract-date";
 import feed from "@lumeland/plugin-feed";
 import footnotes from "@lumeland/plugin-markdown-footnotes";
 import minifyHTML from "@lumeland/plugin-minify-html";
-import modifyUrls from "@lumeland/plugin-modify-urls";
 import multilanguage from "@lumeland/plugin-multilanguage";
-import nunjucks from "@lumeland/plugin-nunjucks";
 import pagefind from "@lumeland/plugin-pagefind";
-import picture from "@lumeland/plugin-picture";
-import readingInfo from "@lumeland/plugin-reading-info";
 import redirects from "@lumeland/plugin-redirects";
-import resolveUrls from "@lumeland/plugin-resolve-urls";
 import robots from "@lumeland/plugin-robots";
 import sass from "@lumeland/plugin-sass";
 import sitemap from "@lumeland/plugin-sitemap";
-import toc, { headerLink, linkInsideHeader } from "@lumeland/plugin-toc";
 import transformImages from "@lumeland/plugin-transform-images";
 import { feeds, renameAtom } from "./_config/feeds.ts";
-import { mapFrontMatter, moveAssets, NO_DATE, pageUrl, slugify } from "./_config/front-matter.ts";
+import {
+  homepages,
+  layout,
+  mapFrontMatter,
+  moveAssets,
+  NO_DATE,
+  pageUrl,
+} from "./_config/front-matter.ts";
 import { markdown } from "./_config/markdown.ts";
-import { config, defaultLanguage, locales, localizedConfig } from "./_config/zola.ts";
+import tera from "./_config/tera.ts";
+import { config, defaultLanguage, locales } from "./_config/zola.ts";
 
 const languages = locales.map(({ lang }) => lang);
-const { highlighting, insert_anchor_links: anchors = "none" } = config.markdown ?? {};
 
 const site = lume(
   { location: new URL(config.base_url), dest: config.output_dir ?? "public" },
@@ -66,52 +66,45 @@ site
 
 /* Page data */
 site
-  .data("config", config)
   .data("lang", defaultLanguage)
   .data("url", pageUrl, "/content")
   .data("date", NO_DATE, "/content")
   // Zola runs the content through the template engine before Markdown
-  .data("templateEngine", ["njk", "md"], "/content")
+  .data("templateEngine", ["tera", "md"], "/content")
   // foo.fr.md => foo, in French
   .parseBasename((name) => {
     const [, basename, lang] = name.match(/^(.+)\.([\w-]+)$/) ?? [];
-    return languages.includes(lang)
-      ? { basename, lang, config: localizedConfig(lang) }
-      : undefined;
+    return languages.includes(lang) ? { basename, lang } : undefined;
   })
   .use(extractDate({ remove: !config.slugify?.paths_keep_dates }))
   .parseBasename((name) => /^_index(\.|$)/.test(name) ? { basename: "index" } : undefined);
 
 site
   .preprocess([".md"], mapFrontMatter)
-  .preprocess([".md"], (pages) => moveAssets(pages, site.files))
-  .use(multilanguage({ languages, defaultLanguage }))
-  .use(readingInfo());
+  .preprocess([".md"], (pages) => moveAssets(pages, site.files));
+
+if (languages.length > 1) {
+  site.use(multilanguage({ languages, defaultLanguage }));
+}
 
 /* Templates and Markdown */
-site
-  // Zola uses {#id} in headings, which is a comment by default in Nunjucks
-  .use(nunjucks({ options: { tags: { commentStart: "{##", commentEnd: "##}" } } }))
-  .use(date())
-  .filter("slugify", slugify)
-  .use(footnotes());
+const zola = tera(site);
+
+site.use(footnotes());
 
 site.hooks.markdownIt((md: any) => md.enable("code"));
 
 /* HTML */
-site
-  // @/blog/post.md => ~/content/blog/post.md, the syntax of the resolveUrls plugin
-  .use(modifyUrls({ fn: (url) => url.replace(/^@\//, "~/content/") }))
-  .use(picture())
-  .use(resolveUrls())
-  .use(transformImages())
-  .use(toc({
-    minLevel: 1,
-    tabIndex: false,
-    anchor: anchors !== "none" && insertAnchor,
-  }));
+// Sections with `render = false`
+site.process((_, pages) => {
+  for (const page of pages.filter(({ data }) => data.render === false)) {
+    pages.splice(pages.indexOf(page), 1);
+  }
+});
 
-if (highlighting) {
+site.use(transformImages());
+
+if (config.markdown?.highlighting) {
   site.use(codeHighlight({
     options: {
       cssSelector: "pre code[class*=language-]",
@@ -119,6 +112,18 @@ if (highlighting) {
     },
     theme: { name: "github-dark", cssFile: "/highlight.css" },
   }));
+
+  // Zola writes the colors in the HTML, so its templates don't load any CSS file
+  site.process([".html"], (pages) => {
+    for (const { document } of pages) {
+      if (document.querySelector("code.hljs")) {
+        const link = document.createElement("link");
+        link.setAttribute("rel", "stylesheet");
+        link.setAttribute("href", site.url("/highlight.css"));
+        document.head.append(link);
+      }
+    }
+  });
 }
 
 /* Assets */
@@ -129,14 +134,21 @@ if (config.compile_sass) {
 site.use(basePath());
 
 /* Generated files */
-if (!existsSync("content/_index.md")) {
-  site.page({ url: "/", layout: "index.njk", title: config.title });
+for (const homepage of homepages) {
+  if (!existsSync(`content/${homepage.file}`)) {
+    site.page({ ...homepage });
+  }
 }
 
+site.page(
+  existsSync("templates/404.html")
+    ? { url: "/404.html", layout: layout("/", "404.html") }
+    : { url: "/404.html", content: "<!doctype html><title>404 Not Found</title><h1>404 Not Found</h1>" },
+);
+
 site
-  .page({ url: "/404.html", layout: "404.njk", title: "Not found" })
   .use(redirects())
-  .use(feed(() => feeds(site, config.author, config.feed_limit)))
+  .use(feed(() => feeds(site, zola.content, config.author, config.feed_limit)))
   .process([".atom"], renameAtom);
 
 if (config.generate_robots_txt ?? true) {
@@ -152,6 +164,14 @@ if (config.generate_sitemap ?? true) {
 }
 
 if (config.build_search_index) {
+  // Index only the pages and sections
+  site.process([".html"], (pages) => {
+    for (const { data, document } of pages) {
+      if (!["page", "section"].includes(data.kind) || data.in_search_index === false) {
+        document.body.setAttribute("data-pagefind-ignore", "all");
+      }
+    }
+  });
   site.use(pagefind({
     componentUI: { cssFile: "/pagefind/ui.css", jsFile: "/pagefind/ui.js" },
   }));
@@ -185,7 +205,7 @@ function reportBrokenLinks(links: Map<string, Set<string>>) {
     if (existsInBasePath(url)) continue;
 
     const level = /^https?:/.test(url) ? levels.external_level : levels.internal_level;
-    const link = url.replace(/^.*~\/content\//, "@/");
+    const link = url.replace(/^.*@\//, "@/");
     const message = `Broken link ${link} in ${[...pages].join(", ")}`;
     level === "warn" ? log.warn(message) : log.error(message);
   }
@@ -201,13 +221,6 @@ function existsInBasePath(url: string): boolean {
     outputPath === path || outputPath === posix.join(path, "index.html")
   );
   return page ? !id || page.document.getElementById(id) !== null : existsSync(site.dest(path));
-}
-
-function insertAnchor(header: Element) {
-  const options = { class: "zola-anchor", content: "🔗", append: anchors === "right" };
-  const insert = anchors === "heading" ? headerLink(options) : linkInsideHeader(options);
-  insert(header);
-  header.querySelector(".zola-anchor")?.setAttribute("aria-label", `Anchor link for: ${header.id}`);
 }
 
 function isIgnored(path: string, folder: string, globs: string[] = []): boolean {
